@@ -19,7 +19,8 @@ const types = {
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
-  let file = normalize(join(dist, path));
+  // /play is the Worker's in production; locally it's the plain app page for now.
+  let file = normalize(join(dist, path === "/play" ? "index.html" : path));
   if (!file.startsWith(dist)) return void res.writeHead(403).end();
   try {
     if ((await stat(file)).isDirectory()) file = join(file, "index.html");

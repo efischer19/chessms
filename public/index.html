@@ -2,15 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2f4a47">
   <title>chessms</title>
-  <script type="module" src="./main.js"></script>
+  <meta name="description" content="Correspondence chess by link: every move is a URL you send in any chat.">
+  <!--og-->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/main.js"></script>
 </head>
 <body>
-  <main>
-    <h1>chessms</h1>
-    <p id="status"></p>
+  <main class="app">
+    <header class="top">
+      <p class="brand"><a href="/">chessms</a></p>
+      <h1 id="headline" aria-live="polite">Loading…</h1>
+      <p id="last-move" class="last-move"></p>
+    </header>
+
+    <div id="error" class="error" role="alert" hidden>
+      <h2>This link isn't a game</h2>
+      <p>It may have been cut off when it was copied. Ask for the link again, or start a new game.</p>
+      <p><a class="button primary" href="/">Start a new game</a></p>
+    </div>
+
+    <div id="board" class="board" aria-label="Chessboard"></div>
+
+    <p id="notice" class="notice" hidden></p>
+
+    <div id="actions" class="actions"></div>
+
+    <p id="announce" class="visually-hidden" role="status"></p>
   </main>
+
+  <dialog id="promotion" aria-labelledby="promotion-title" closedby="any">
+    <h1 id="promotion-title">Promote to</h1>
+    <form method="dialog" class="promotion-choices">
+      <button value="5">Queen</button>
+      <button value="4">Rook</button>
+      <button value="3">Bishop</button>
+      <button value="2">Knight</button>
+    </form>
+  </dialog>
 </body>
 </html>
