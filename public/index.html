@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <script src="/theme.js"></script>
   <meta name="theme-color" content="#2f4a47">
   <title>chessms</title>
   <meta name="description" content="Correspondence chess by link: every move is a URL you send in any chat.">
@@ -27,6 +28,10 @@
   <main class="app">
     <header class="top">
       <p class="brand"><a href="/">chessms</a></p>
+      <button type="button" id="theme-toggle" class="theme-toggle">
+        <span class="when-light"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><span class="visually-hidden">Switch to dark theme</span></span>
+        <span class="when-dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg><span class="visually-hidden">Switch to light theme</span></span>
+      </button>
       <h1 id="headline">Loading…</h1>
       <p id="last-move" class="last-move"></p>
     </header>

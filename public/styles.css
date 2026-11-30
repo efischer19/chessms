@@ -39,7 +39,16 @@ a { color: var(--accent); }
   max-inline-size: 40rem;
   margin-inline: auto;
 }
-.top { text-align: center; inline-size: 100%; }
+.top { text-align: center; inline-size: 100%; position: relative; }
+.theme-toggle { position: absolute; inset-block-start: 0; inset-inline-end: 0; padding: 0.4rem; min-inline-size: 2.75rem; }
+.theme-toggle .icon { inline-size: 1.3rem; block-size: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.theme-toggle .when-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .when-dark { display: inline; }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .when-light { display: none; }
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .when-dark { display: inline; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .when-light { display: none; }
 .brand { margin: 0; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: lowercase; }
 .brand a { color: var(--muted); text-decoration: none; font-weight: 600; }
 h1 { margin: 0.15rem 0 0; font-size: clamp(1.35rem, 5vw, 1.8rem); text-wrap: balance; }
