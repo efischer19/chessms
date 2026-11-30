@@ -10,6 +10,7 @@ import { inCheck, kingSquare } from "./core/movegen.js";
 import { other } from "./core/position.js";
 import type { Move, PieceType } from "./core/position.js";
 import { createBoard } from "./ui/board.js";
+import { createHistory } from "./ui/history.js";
 
 /** Something the player has done here but not sent yet. */
 type Pending =
@@ -23,6 +24,8 @@ interface State {
   readonly base: Game;
   readonly baseReplay: Replay;
   readonly pending: Pending | null;
+  /** The ply shown on the board when looking back through the game, or null for the latest. */
+  readonly viewing: number | null;
 }
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -47,7 +50,7 @@ function load(): State | null {
     ? saved.base : codeFromSearch(location.search);
   if (baseCode === null) {
     const base: Game = { moves: [], status: Status.Playing };
-    return { base, baseReplay: replay(base.moves), pending: null };
+    return { base, baseReplay: replay(base.moves), pending: null, viewing: null };
   }
   const decoded = decodeGame(baseCode);
   if ("error" in decoded) return null;
@@ -64,7 +67,7 @@ function load(): State | null {
       else if (extra === 0 && now.game.status === Status.DrawClaimed) pending = { kind: "claim" };
     }
   }
-  return { base: decoded.game, baseReplay: decoded.replay, pending };
+  return { base: decoded.game, baseReplay: decoded.replay, pending, viewing: null };
 }
 
 /** The game as it stands with the pending action applied. */
@@ -95,6 +98,13 @@ function playLink(game: Game): string {
 }
 
 const board = createBoard(boardEl, (from, to) => void onBoardMove(from, to));
+const moveList = createHistory($("history"), (ply) => {
+  if (!state) return;
+  const latest = current(state).moves.length;
+  state = { ...state, viewing: ply === latest ? null : ply };
+  render();
+  announce(ply === latest ? "Back to the latest position." : `Showing the position after ply ${ply}.`);
+});
 
 async function choosePromotion(): Promise<PieceType | null> {
   promotionDialog.returnValue = "";
@@ -122,7 +132,7 @@ async function onBoardMove(from: number, to: number): Promise<void> {
 
 function setPending(pending: Pending | null): void {
   if (!state) return;
-  state = { ...state, pending };
+  state = { ...state, pending, viewing: null };
   const game = current(state);
   const url = pending ? `/play?g=${encodeGame(game)}` : state.base.moves.length || state.base.status
     ? `/play?g=${encodeGame(state.base)}` : "/";
@@ -259,22 +269,28 @@ function render(): void {
   }
   const game = current(state);
   const r = state.pending ? replay(game.moves) : state.baseReplay;
-  const pos = finalPosition(r);
   const res = result(r, game.status);
-  const last = r.moves[r.moves.length - 1] ?? null;
+  const viewing = state.viewing;
+  const shownPly = viewing ?? r.moves.length;
+  const pos = r.positions[shownPly] ?? finalPosition(r);
+  const last = r.moves[shownPly - 1] ?? null;
   // The board faces the player whose turn it was when the link was opened.
   const orientation = finalPosition(state.baseReplay).turn;
   board.render({
     position: pos,
-    legal: state.pending || res ? null : r.legal,
+    legal: state.pending || res || viewing !== null ? null : r.legal,
     lastMove: last,
     orientation,
     check: inCheck(pos) ? kingSquare(pos.board, pos.turn) : -1,
   });
+  boardEl.toggleAttribute("data-history", viewing !== null);
+  moveList.render({ san: r.san, shown: shownPly });
   headlineEl.textContent = headline(r, game.status);
   lastMoveEl.textContent = lastMoveLine(r) ?? "White moves first.";
   document.title = `${headline(r, game.status)} · chessms`;
-  const notice = noticeText(r, game);
+  const notice = viewing !== null
+    ? `Looking back: ${viewing === 0 ? "the starting position" : `after ${r.san[viewing - 1] ?? ""} (ply ${viewing} of ${r.moves.length})`}. Press ⏭ to return.`
+    : noticeText(r, game);
   noticeEl.hidden = notice === null;
   noticeEl.textContent = notice ?? "";
   renderActions(r, game);
