@@ -18,7 +18,7 @@ export async function send(page: Page): Promise<string> {
   await page.getByRole("button", { name: /^Send/ }).click();
   await page.locator(".tip", { hasText: "copied" }).waitFor();
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  const url = text.split(" ").pop() ?? "";
+  const url = text.split(/\s/).pop() ?? "";
   if (!url.includes("/play?g=")) throw new Error(`no link in "${text}"`);
   return url;
 }

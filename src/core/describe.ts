@@ -62,12 +62,23 @@ export function previewDescription(r: Replay, status: Status): string {
   return `${turn} to move. Tap to play your move.${claim}`;
 }
 
-/** The text sent along with a link. */
+/** The latest move in notation: "12. Nf3" after White, "12. Nf3 Nc6" after Black. */
+export function lastMoveNotation(r: Replay): string | null {
+  const n = r.san.length;
+  if (n === 0) return null;
+  const number = lastMoveNumber(r);
+  return n % 2 === 1 ? `${number}. ${r.san[n - 1] ?? ""}` : `${number}. ${r.san[n - 2] ?? ""} ${r.san[n - 1] ?? ""}`;
+}
+
+/**
+ * The text sent along with a link. The first move invites; after that a
+ * reply is just the move in notation ("1. e4 e5"), as in correspondence chess.
+ */
 export function shareText(r: Replay, status: Status): string {
   const res = result(r, status);
-  const last = lastMoveLine(r);
-  if (res) return last && res.kind === "checkmate" ? `${last}. ${resultLine(res)}` : resultLine(res);
-  if (!last) return "Let's play chess. Your move.";
-  const offer = status === Status.DrawOffered ? " I offer a draw." : "";
-  return `Move ${lastMoveNumber(r)}: ${last}.${offer} Your move.`;
+  const notation = lastMoveNotation(r);
+  if (res) return notation && res.kind === "checkmate" ? `${notation}\n${resultLine(res)}` : resultLine(res);
+  if (!notation) return "Let's play chess. Your move.";
+  if (r.san.length === 1) return `Let's play chess. ${notation}, your move.`;
+  return status === Status.DrawOffered ? `${notation}\nI offer a draw.` : notation;
 }
