@@ -97,7 +97,7 @@ function playLink(game: Game): string {
   return new URL(`/play?g=${encodeGame(game)}`, location.origin).href;
 }
 
-const board = createBoard(boardEl, (from, to) => void onBoardMove(from, to));
+const board = createBoard(boardEl, (from, to) => void onBoardMove(from, to), (m) => announce(m));
 const moveList = createHistory($("history"), (ply) => {
   if (!state) return;
   const latest = current(state).moves.length;
@@ -138,6 +138,9 @@ function setPending(pending: Pending | null): void {
     ? `/play?g=${encodeGame(state.base)}` : "/";
   history.replaceState(pending ? { base: encodeGame(state.base) } : null, "", url);
   render();
+  // Keyboard focus goes where the next step is: Send, or back to the board.
+  if (pending) actionsEl.querySelector<HTMLButtonElement>("button.primary")?.focus();
+  else board.focus();
   const r = replay(game.moves);
   if (!pending) announce("Taken back.");
   else if (pending.kind === "move") announce(`${lastMoveLine(r) ?? ""}. ${headline(r, game.status)}`);
