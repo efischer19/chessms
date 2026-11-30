@@ -152,8 +152,10 @@ async function send(button: HTMLButtonElement, tip: HTMLElement): Promise<void> 
   if (!state) return;
   const game = current(state);
   const url = playLink(game);
-  const text = shareText(replay(game.moves), game.status);
-  const data = { title: "chessms", text, url };
+  // The link goes inside the text, on its own line, so the message reads as
+  // written ("1. e4 e5" then the link) wherever it's shared.
+  const message = `${shareText(replay(game.moves), game.status)}\n${url}`;
+  const data = { text: message };
   if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(data))) {
     try {
       await navigator.share(data);
@@ -163,7 +165,7 @@ async function send(button: HTMLButtonElement, tip: HTMLElement): Promise<void> 
     }
   }
   try {
-    await navigator.clipboard.writeText(`${text} ${url}`);
+    await navigator.clipboard.writeText(message);
     report(button, tip, "Link copied. Paste it in your chat.");
   } catch {
     report(button, tip, "Couldn't copy. Copy the address bar instead.");
