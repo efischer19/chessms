@@ -1,4 +1,6 @@
-// A tiny static server for dist/, for local play. Node standard library only.
+// A local server for dist/ that behaves like the deployed Worker: static
+// files first, then the Worker's handler (dist/worker/index.js) for /play and
+// /play.png. Node standard library only.
 //   npm run serve [-- --port 8000]
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -17,17 +19,34 @@ const types = {
   ".map": "application/json",
 };
 
-createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
-  // /play is the Worker's in production; locally it's the plain app page for now.
-  let file = normalize(join(dist, path === "/play" ? "index.html" : path));
-  if (!file.startsWith(dist)) return void res.writeHead(403).end();
+/** A static file from dist/, as Workers Static Assets would serve it, or null. */
+async function asset(pathname) {
+  let file = normalize(join(dist, decodeURIComponent(pathname)));
+  if (!file.startsWith(dist) || file.includes(`${dist}worker`)) return null;
   try {
     if ((await stat(file)).isDirectory()) file = join(file, "index.html");
     const body = await readFile(file);
-    res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });
-    res.end(body);
+    return new Response(body, { headers: { "content-type": types[extname(file)] ?? "application/octet-stream" } });
   } catch {
-    res.writeHead(404, { "content-type": "text/plain" }).end("not found");
+    return null;
   }
-}).listen(port, () => console.log(`serving dist/ at http://localhost:${port}/`));
+}
+
+const env = {
+  ASSETS: {
+    async fetch(request) {
+      return (await asset(new URL(request.url).pathname))
+        ?? new Response(await readFile(join(dist, "404.html")), { status: 404, headers: { "content-type": types[".html"] } });
+    },
+  },
+};
+const worker = (await import(join(dist, "worker/index.js"))).default;
+
+createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://localhost:${port}`);
+  const response = (await asset(url.pathname)) ?? (await worker.fetch(new Request(url, { method: req.method }), env, { waitUntil() {} }));
+  const headers = Object.fromEntries(response.headers);
+  if (headers["content-type"]?.startsWith("text/") || headers["content-type"]?.startsWith("application/json")) headers["cache-control"] = "no-store";
+  res.writeHead(response.status, headers);
+  res.end(Buffer.from(await response.arrayBuffer()));
+}).listen(port, () => console.log(`serving dist/ at http://localhost:${port}/ (Worker routes included)`));

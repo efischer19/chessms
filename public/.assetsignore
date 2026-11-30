@@ -1,0 +1,3 @@
+# Not served as static files: the Worker itself, and source maps.
+worker/
+*.map

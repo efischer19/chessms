@@ -1,0 +1,16 @@
+// Cloudflare Worker for chess.eric-fischer.codes (ADR-001). Deployed by
+// .github/workflows/deploy.yml after `npm run build`; see docs/deployment.md.
+{
+  "name": "chessms",
+  "main": "dist/worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "chess.eric-fischer.codes", "custom_domain": true }],
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true }
+}
