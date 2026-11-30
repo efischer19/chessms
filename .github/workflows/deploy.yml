@@ -44,7 +44,11 @@ jobs:
           SITE: https://${{ vars.SITE_DOMAIN }}
         run: |
           check() {
-            status=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "$SITE$1")
+            # Retries cover a custom domain that was only just created. The
+            # navigate header makes it a browser visit, which the assets layer
+            # routes differently from a plain fetch.
+            status=$(curl -s --retry 5 --retry-all-errors --retry-delay 10 -H "Sec-Fetch-Mode: navigate" \
+              -o /dev/null -w "%{http_code} %{content_type}" "$SITE$1")
             echo "$1 → $status"
             case "$status" in "200 $2"*) ;; *) exit 1 ;; esac
           }

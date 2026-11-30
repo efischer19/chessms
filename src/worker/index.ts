@@ -1,6 +1,6 @@
 /**
  * The Cloudflare Worker (ADR-001). Static files are served from the Worker's
- * assets before this runs; it answers only:
+ * assets; wrangler.jsonc's `run_worker_first` sends these two paths here first:
  *   /play?g=…      the app page, with Open Graph tags for that position
  *   /play.png?g=…  a picture of the board, for chat previews
  * Both are pure functions of the code, so they're cached at the edge.
