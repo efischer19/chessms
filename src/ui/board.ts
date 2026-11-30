@@ -82,7 +82,11 @@ function pieceSvg(doc: Document, p: number): SVGSVGElement {
   return svg;
 }
 
-export function createBoard(root: HTMLElement, onMove: (from: number, to: number) => void): Board {
+export function createBoard(
+  root: HTMLElement,
+  onMove: (from: number, to: number) => void,
+  announce: (message: string) => void = () => {},
+): Board {
   const doc = root.ownerDocument;
   installPieceSprites(doc);
   root.setAttribute("role", "grid");
@@ -168,6 +172,7 @@ export function createBoard(root: HTMLElement, onMove: (from: number, to: number
       }
     }
     root.toggleAttribute("data-locked", view.legal === null);
+    root.setAttribute("aria-readonly", String(view.legal === null));
   }
 
   /** A tap or Enter on a square. */
@@ -180,8 +185,16 @@ export function createBoard(root: HTMLElement, onMove: (from: number, to: number
       onMove(from, sq);
       return;
     }
+    const was = selected;
     selected = canSelect(sq) && sq !== selected ? sq : -1;
     paint();
+    const p = view.position.board[sq] ?? 0;
+    if (selected >= 0) {
+      const n = movesFrom(selected).length;
+      announce(`${pieceLabel(p)} on ${squareName(sq)} selected: ${n} ${n === 1 ? "move" : "moves"}. Choose a square.`);
+    } else if (was >= 0) {
+      announce("Selection cleared.");
+    }
   }
 
   const squareAt = (x: number, y: number): number => {
@@ -275,6 +288,7 @@ export function createBoard(root: HTMLElement, onMove: (from: number, to: number
     } else if (e.key === "Escape" && selected >= 0) {
       selected = -1;
       paint();
+      announce("Selection cleared.");
     }
   });
 
