@@ -11,6 +11,7 @@ import { other } from "./core/position.js";
 import type { Move, PieceType } from "./core/position.js";
 import { createBoard } from "./ui/board.js";
 import { createHistory } from "./ui/history.js";
+import { bindThemeToggle } from "./ui/theme.js";
 
 /** Something the player has done here but not sent yet. */
 type Pending =
@@ -299,4 +300,5 @@ function render(): void {
   renderActions(r, game);
 }
 
+bindThemeToggle($<HTMLButtonElement>("theme-toggle"));
 render();
