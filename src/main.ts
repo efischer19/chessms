@@ -2,16 +2,21 @@
  * The page: read the game from `?g=`, show it facing the player to move, let
  * them make one move (or another action), then send the new link.
  */
-import { headline, lastMoveLine, shareText } from "./core/describe.js";
-import { Status, finalPosition, replay, result } from "./core/game.js";
+import { colorName, headline, lastMoveLine, shareText } from "./core/describe.js";
+import { Status, claimableDraws, finalPosition, replay, result } from "./core/game.js";
 import type { Game, Replay } from "./core/game.js";
 import { codeFromSearch, decodeGame, encodeGame } from "./core/link.js";
 import { inCheck, kingSquare } from "./core/movegen.js";
+import { other } from "./core/position.js";
 import type { Move, PieceType } from "./core/position.js";
 import { createBoard } from "./ui/board.js";
 
 /** Something the player has done here but not sent yet. */
-type Pending = { readonly kind: "move"; readonly move: Move; readonly offer: boolean };
+type Pending =
+  | { readonly kind: "move"; readonly move: Move; readonly offer: boolean }
+  | { readonly kind: "resign" }
+  | { readonly kind: "accept" }
+  | { readonly kind: "claim" };
 
 interface State {
   /** The game as the link we were opened with describes it. */
@@ -33,6 +38,7 @@ const noticeEl = $("notice");
 const actionsEl = $("actions");
 const announceEl = $("announce");
 const promotionDialog = $<HTMLDialogElement>("promotion");
+const resignDialog = $<HTMLDialogElement>("confirm-resign");
 
 function load(): State | null {
   const saved: unknown = history.state;
@@ -49,9 +55,13 @@ function load(): State | null {
   const here = codeFromSearch(location.search);
   if (here !== null && here !== baseCode) {
     const now = decodeGame(here);
-    if (!("error" in now) && now.game.moves.length === decoded.game.moves.length + 1) {
+    if (!("error" in now)) {
+      const extra = now.game.moves.length - decoded.game.moves.length;
       const move = now.game.moves[now.game.moves.length - 1];
-      if (move) pending = { kind: "move", move, offer: now.game.status === Status.DrawOffered };
+      if (extra === 1 && move) pending = { kind: "move", move, offer: now.game.status === Status.DrawOffered };
+      else if (extra === 0 && now.game.status === Status.Resigned) pending = { kind: "resign" };
+      else if (extra === 0 && now.game.status === Status.DrawAgreed) pending = { kind: "accept" };
+      else if (extra === 0 && now.game.status === Status.DrawClaimed) pending = { kind: "claim" };
     }
   }
   return { base: decoded.game, baseReplay: decoded.replay, pending };
@@ -60,8 +70,14 @@ function load(): State | null {
 /** The game as it stands with the pending action applied. */
 function current(state: State): Game {
   const p = state.pending;
-  if (!p) return state.base;
-  return { moves: [...state.base.moves, p.move], status: p.offer ? Status.DrawOffered : Status.Playing };
+  const moves = state.base.moves;
+  switch (p?.kind) {
+    case undefined: return state.base;
+    case "move": return { moves: [...moves, p.move], status: p.offer ? Status.DrawOffered : Status.Playing };
+    case "resign": return { moves, status: Status.Resigned };
+    case "accept": return { moves, status: Status.DrawAgreed };
+    case "claim": return { moves, status: Status.DrawClaimed };
+  }
 }
 
 let state = load();
@@ -113,7 +129,9 @@ function setPending(pending: Pending | null): void {
   history.replaceState(pending ? { base: encodeGame(state.base) } : null, "", url);
   render();
   const r = replay(game.moves);
-  announce(pending ? `${lastMoveLine(r) ?? ""}. ${headline(r, game.status)}` : "Move taken back.");
+  if (!pending) announce("Taken back.");
+  else if (pending.kind === "move") announce(`${lastMoveLine(r) ?? ""}. ${headline(r, game.status)}`);
+  else announce(headline(r, game.status));
 }
 
 async function send(button: HTMLButtonElement, tip: HTMLElement): Promise<void> {
@@ -160,23 +178,75 @@ function renderActions(r: Replay, game: Game): void {
   const s = state;
   if (!s) return;
   const items: HTMLElement[] = [];
-  if (s.pending) {
+  const p = s.pending;
+  if (p) {
     const wrap = document.createElement("span");
     wrap.className = "copy-wrap";
     const tip = document.createElement("span");
     tip.className = "tip";
     tip.setAttribute("role", "status");
-    const sendButton = button("Send move", () => void send(sendButton, tip), "primary");
+    const label = p.kind === "move" ? "Send move" : p.kind === "resign" ? "Send resignation" : "Send";
+    const sendButton = button(label, () => void send(sendButton, tip), "primary");
     wrap.append(sendButton, tip);
     items.push(wrap, button("Take back", () => setPending(null)));
+    if (p.kind === "move" && !result(r, game.status)) {
+      const offer = document.createElement("label");
+      offer.className = "check wide";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = p.offer;
+      box.addEventListener("change", () => setPending({ ...p, offer: box.checked }));
+      offer.append(box, "Offer a draw with this move");
+      items.push(offer);
+    }
   } else if (result(r, game.status)) {
     const again = document.createElement("a");
     again.className = "button primary";
     again.href = "/";
-    again.textContent = "New game";
+    again.textContent = "Start a new game";
     items.push(again);
+  } else {
+    if (game.status === Status.DrawOffered) {
+      items.push(button("Accept draw", () => setPending({ kind: "accept" }), "primary"));
+    }
+    if (claimableDraws(r).length > 0) {
+      items.push(button("Claim draw", () => setPending({ kind: "claim" })));
+    }
+    items.push(button("Resign", () => void confirmResign(), "danger"));
   }
   actionsEl.replaceChildren(...items);
+}
+
+async function confirmResign(): Promise<void> {
+  resignDialog.returnValue = "";
+  resignDialog.showModal();
+  await new Promise((resolve) => resignDialog.addEventListener("close", resolve, { once: true }));
+  const yes = resignDialog.returnValue === "resign";
+  resignDialog.returnValue = "";
+  if (yes) setPending({ kind: "resign" });
+}
+
+/** What the notice under the board says, if anything. */
+function noticeText(r: Replay, game: Game): string | null {
+  const s = state;
+  if (!s) return null;
+  const turn = colorName(finalPosition(s.baseReplay).turn);
+  const opponent = colorName(other(finalPosition(s.baseReplay).turn));
+  switch (s.pending?.kind) {
+    case "move": return "Not sent yet. Send the move, or take it back.";
+    case "resign": return `You resigned as ${turn}. Send it so ${opponent} knows.`;
+    case "accept": return `You accepted the draw. Send it so ${opponent} knows.`;
+    case "claim": return `You claimed a draw. Send it so ${opponent} knows.`;
+    default:
+      if (result(r, game.status)) return null;
+      if (game.status === Status.DrawOffered) return `${opponent} offers a draw. Accept it, or decline by making your move.`;
+      if (claimableDraws(r).length > 0) {
+        return claimableDraws(r)[0] === "threefold"
+          ? "This position has appeared three times: you may claim a draw."
+          : "50 moves without a capture or pawn move: you may claim a draw.";
+      }
+      return null;
+  }
 }
 
 function render(): void {
@@ -204,8 +274,9 @@ function render(): void {
   headlineEl.textContent = headline(r, game.status);
   lastMoveEl.textContent = lastMoveLine(r) ?? "White moves first.";
   document.title = `${headline(r, game.status)} · chessms`;
-  noticeEl.hidden = !state.pending;
-  if (state.pending) noticeEl.textContent = "Not sent yet. Send the move, or take it back.";
+  const notice = noticeText(r, game);
+  noticeEl.hidden = notice === null;
+  noticeEl.textContent = notice ?? "";
   renderActions(r, game);
 }
 

@@ -45,5 +45,14 @@
       <button value="2">Knight</button>
     </form>
   </dialog>
+
+  <dialog id="confirm-resign" aria-labelledby="resign-title" closedby="any">
+    <h1 id="resign-title">Resign this game?</h1>
+    <p>Your opponent wins. You can still take it back before you send it.</p>
+    <form method="dialog" class="confirm-choices">
+      <button value="keep" autofocus>Keep playing</button>
+      <button value="resign" class="danger">Resign</button>
+    </form>
+  </dialog>
 </body>
 </html>
