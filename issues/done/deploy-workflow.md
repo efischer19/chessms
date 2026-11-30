@@ -19,6 +19,7 @@ Merging to `main` should put the site live.
 - Same shape as patience's deploy (test, build, deploy, smoke test, skipped until configured), with `cloudflare/wrangler-action@v4` in place of S3 and CloudFront, as woodwire does. Wrangler's version is whatever the action installs; it isn't a project dependency (ADR-002).
 - The smoke test checks `/`, `/play` and `/play.png` (status and content type), and that `/play` carries the right `og:title`.
 - `cloudflare-setup` is now `Priority: now`: it's the only thing left before the site is live. I promoted it because it's the owner's own step, which the bootstrap queue already planned.
+- Checked locally with Wrangler 4.169.1 (fetched by `npx`, not installed): `wrangler deploy --dry-run` bundles the Worker to 152 KiB (15 KiB gzipped) and reads 40 asset files. `wrangler dev --local` (workerd, the Workers runtime) serves `/`, `/play` and `/play.png` correctly and hides `worker/` and `*.map`. Image renders took 11–12 ms there by wall clock, which is close to the free plan's 10 ms CPU limit: see the note in `cloudflare-setup`.
 
 Resolved: 2026-11-29, branch `agent/deploy-workflow`: `.github/workflows/deploy.yml` and `docs/deployment.md`.
 

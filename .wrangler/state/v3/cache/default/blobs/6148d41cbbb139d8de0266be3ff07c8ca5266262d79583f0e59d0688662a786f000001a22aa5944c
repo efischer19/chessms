@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2f4a47">
+  <title>Move 1: White played e4 · chessms</title>
+  <meta name="description" content="Correspondence chess by link: every move is a URL you send in any chat.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="chessms">
+  <meta property="og:title" content="Move 1: White played e4">
+  <meta property="og:description" content="Black to move. Tap to play your move.">
+  <meta property="og:url" content="http://chess.eric-fischer.codes/play?g=ABoAI">
+  <meta property="og:image" content="http://chess.eric-fischer.codes/play.png?g=ABoAI">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Chessboard. Move 1: White played e4">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Move 1: White played e4">
+  <meta name="twitter:description" content="Black to move. Tap to play your move.">
+  <meta name="twitter:image" content="http://chess.eric-fischer.codes/play.png?g=ABoAI">
+  <link rel="canonical" href="http://chess.eric-fischer.codes/play?g=ABoAI">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <p class="brand"><a href="/">chessms</a></p>
+      <h1 id="headline" aria-live="polite">Loading…</h1>
+      <p id="last-move" class="last-move"></p>
+    </header>
+
+    <div id="error" class="error" role="alert" hidden>
+      <h2>This link isn't a game</h2>
+      <p>It may have been cut off when it was copied. Ask for the link again, or start a new game.</p>
+      <p><a class="button primary" href="/">Start a new game</a></p>
+    </div>
+
+    <div id="board" class="board" aria-label="Chessboard"></div>
+
+    <p id="notice" class="notice" hidden></p>
+
+    <div id="actions" class="actions"></div>
+
+    <section id="history" hidden></section>
+
+    <p id="announce" class="visually-hidden" role="status"></p>
+  </main>
+
+  <dialog id="promotion" aria-labelledby="promotion-title" closedby="any">
+    <h1 id="promotion-title">Promote to</h1>
+    <form method="dialog" class="promotion-choices">
+      <button value="5">Queen</button>
+      <button value="4">Rook</button>
+      <button value="3">Bishop</button>
+      <button value="2">Knight</button>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-resign" aria-labelledby="resign-title" closedby="any">
+    <h1 id="resign-title">Resign this game?</h1>
+    <p>Your opponent wins. You can still take it back before you send it.</p>
+    <form method="dialog" class="confirm-choices">
+      <button value="keep" autofocus>Keep playing</button>
+      <button value="resign" class="danger">Resign</button>
+    </form>
+  </dialog>
+</body>
+</html>
