@@ -27,6 +27,7 @@
 :root:has(meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); }
 a { color: var(--accent); }
 
