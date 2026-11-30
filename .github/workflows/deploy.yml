@@ -1,0 +1,54 @@
+name: Deploy
+
+# Builds the site and deploys the Cloudflare Worker that serves it (ADR-001).
+# Runs on push to main and by hand. Until the settings below exist, the job is
+# skipped rather than failing. Setup: docs/deployment.md.
+#   secrets.CLOUDFLARE_API_TOKEN, vars.CLOUDFLARE_ACCOUNT_ID,
+#   vars.SITE_DOMAIN (e.g. chess.eric-fischer.codes, for the smoke test)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+      - name: Smoke test
+        if: vars.SITE_DOMAIN != ''
+        env:
+          SITE: https://${{ vars.SITE_DOMAIN }}
+        run: |
+          check() {
+            status=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "$SITE$1")
+            echo "$1 → $status"
+            case "$status" in "200 $2"*) ;; *) exit 1 ;; esac
+          }
+          check / text/html
+          check "/play?g=ABoAI" text/html
+          check "/play.png?g=ABoAI" image/png
+          curl -s "$SITE/play?g=ABoAI" | grep -q 'og:title" content="Move 1: White played e4"'
